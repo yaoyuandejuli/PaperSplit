@@ -2031,7 +2031,12 @@ body:not(.has-doc) .right-panel .btn.secondary.active-state:disabled {
         overflow-y: auto;
         overscroll-behavior: contain;
         -webkit-overflow-scrolling: touch;
-        scroll-snap-type: y mandatory;
+        /* 明确允许垂直平移手势，避免被画布/滑块的 touch 逻辑误判为不可滚动 */
+        touch-action: pan-y;
+        /* proximity：只在接近吸附点时轻微吸附，不强制锁位。
+           mandatory 在部分真机上会把首次滑动弹回（尤其首个模块较高时），
+           表现为「点一下别处才能滑」，故改为 proximity。 */
+        scroll-snap-type: y proximity;
         scroll-padding-block-start: 0;
         padding: 8px 10px 12px;
         gap: 10px;
@@ -2041,7 +2046,7 @@ body:not(.has-doc) .right-panel .btn.secondary.active-state:disabled {
     .right-panel > .panel-section {
         flex-shrink: 0;
         scroll-snap-align: start;
-        scroll-snap-stop: always;
+        /* 去掉强制停止：mandatory+always 会让一次手势只能滑一个模块 */
         scroll-margin-top: 0;
         /* 模块底色与边框在吸附时更清晰，滚动边界一目了然 */
         background: var(--surface-color);
@@ -3570,4 +3575,35 @@ body.modal-open {
 .footer-actions .export-action-row .btn {
     flex: 1 1 auto;
     min-width: 0;
+}
+
+/* ==========================================================================
+   桌面端功能标题（h3：方向调整 / 分割工具 / 密封线调整等）字号放大
+   仅 min-width:769px，手机版不受影响；只改标题，不动按钮。
+   ========================================================================== */
+@media (min-width: 769px) {
+    .right-panel .panel-section h3 {
+        font-size: 0.98rem !important;
+    }
+}
+/* 高分辨率大屏再大一档 */
+@media (min-width: 769px) and (min-height: 900px) {
+    .right-panel .panel-section h3 {
+        font-size: 1.02rem !important;
+    }
+}
+
+
+/* ==========================================================================
+   状态标签（尚未擦除 / 未启用 / 已应用）改为与所在卡片一致的圆角长方形
+   圆角半径 = --radius（8px，与外框卡片相同），不再用胶囊形(999px)；
+   位置/尺寸/线宽/颜色/阴影/对齐/文字居中均保持不变。
+   ========================================================================== */
+.status-chip {
+    border-radius: var(--radius) !important;
+}
+
+/* 带状态标签的标题行：标题保持左对齐，状态标签（尚未擦除/未启用/已应用）推到最右侧 */
+.panel-section h3.seal-title-row .status-chip {
+    margin-left: auto !important;
 }
