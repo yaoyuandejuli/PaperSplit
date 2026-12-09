@@ -2,30 +2,46 @@
    Variables & Theme
    ========================================================================== */
 :root {
-    --primary-gradient: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
-    --primary-color: #6366f1;
+    /* ===== 全局配色规范（紫色设计系统）=====
+       主按钮 / 选中态 / 导出各有独立语义色，统一收敛到紫色系；
+       红色只保留给报错与危险操作（--danger-color）。 */
+    --primary-color: #8574d6;            /* 主按钮 / 强调 */
+    --primary-hover: #7464c2;            /* 主按钮 hover */
+    --primary-gradient: linear-gradient(135deg, #8574d6 0%, #9d8ae4 100%);
+    --export-color: #755fd1;             /* 导出主操作（独立色） */
+    --selected-bg: #e7e2fa;              /* 选中态背景（淡紫） */
+    --selected-text: #6f62c0;            /* 选中态文字 / 复选框图标 */
     --secondary-color: #f1f5f9;
     --success-color: #10b981;
-    --danger-color: #ef4444;
-    --text-main: #1e293b;
-    --text-secondary: #64748b;
-    --border-color: #e2e8f0;
-    --surface-color: #ffffff;
-    --bg-color: #f8fafc;
+    --danger-color: #ef4444;             /* 仅报错 / 危险 */
 
-    /* 浅紫色调：按钮浅底 / 空状态等，呼应主色 */
-    --primary-light: #eef2ff;
-    --primary-lighter: #f5f3ff;
-    --primary-soft: #ede9fe;
+    /* 文本层级 */
+    --text-main: #333333;
+    --text-secondary: #4b5563;           /* 普通按钮文字 */
+    --text-muted: #9ca3af;               /* 辅助小字 /（可选）提示 */
+
+    /* 边框与底色 */
+    --border-color: #e5e7eb;             /* 普通按钮边框 */
+    --border-strong: #d1d5db;
+    --divider-color: #f0f2f5;
+    --surface-color: #ffffff;
+    --bg-color: #f8f9fc;                 /* 页面底色：极浅蓝 */
+
+    /* 淡紫系列：hover / focus / 选中统一使用 */
+    --primary-light: #e7e2fa;
+    --primary-lighter: #f8f4ff;
+    --primary-soft: #e9e5ff;
+
     /* 统一文本色别名（旧代码曾直接引用未定义的 --text-color） */
     --text-color: var(--text-main);
-    /* 禁用态（未导入文档时的功能调整区）柔和配色，贴合站点紫色调 */
-    --disabled-bg: #f5f3ff;
-    --disabled-text: #a5a0d8;
-    --disabled-border: #e9e5fb;
+    /* 禁用态：灰化 */
+    --disabled-bg: #f5f6f8;
+    --disabled-text: #b6bcc7;
+    --disabled-border: #e5e7eb;
 
     --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
     --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+    --shadow-hover: 0 2px 8px rgba(0, 0, 0, 0.06);
 
     --radius: 8px;
     --header-height: 64px;
@@ -133,6 +149,13 @@ body {
     padding: 2px;
 }
 
+/* 翻页按钮 hover：淡紫底 + 主色文字，明确点击反馈 */
+.page-nav-compact .btn.icon-only:hover:not(:disabled) {
+    background: var(--primary-light);
+    color: var(--primary-color);
+    border-radius: 16px;
+}
+
 .page-number-display {
     font-size: 0.85rem;
     font-variant-numeric: tabular-nums;
@@ -200,7 +223,7 @@ body {
 
 .thumbnail-item.active {
     border-color: var(--primary-color);
-    box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+    box-shadow: 0 0 0 2px rgba(133, 116, 214, 0.2);
 }
 
 /* 缩略图渲染失败（图片损坏等）：保留占位框，仍可点击跳转 */
@@ -280,8 +303,9 @@ body {
 .center-panel {
     flex: 1;
     position: relative;
-    background-color: #f1f5f9;
-    background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+    background-color: var(--bg-color);
+    /* 点阵弱化：颜色更浅、点更小，保证试卷文字优先 */
+    background-image: radial-gradient(#d8dce6 1px, transparent 1px);
     background-size: 24px 24px;
     display: flex;
     flex-direction: column;
@@ -320,12 +344,19 @@ body {
     aspect-ratio: 420 / 297;
     /* 宽度 = 可用宽度 与 「可用高度 × 420/297」中的较小者 */
     width: min(100cqw, calc(100cqh * 420 / 297));
-    /* 边框随形态变色：编辑态 = 红框（可拖拽的取景框），预览态 = 主色（成品区） */
-    border: 2px solid #ef4444;
-    border-radius: 4px;
+    /* 试卷外框：默认浅灰细边框；编辑态（当前选中页）淡紫底 + 主色细边框 */
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
     overflow: hidden;
-    box-shadow: 0 2px 12px rgba(15, 23, 42, 0.22);
-    transition: border-color 0.22s ease;
+    box-shadow: 0 2px 12px rgba(15, 23, 42, 0.10);
+    background: var(--surface-color);
+    transition: border-color 0.22s ease, background 0.22s ease;
+}
+
+/* 当前选中编辑页：淡紫底 + 紫色细边框作为选中标识 */
+.a3-content[data-mode="edit"] {
+    background: #e9e5ff;
+    border: 1.5px solid var(--primary-color);
 }
 
 /* 兜底：不支持容器查询单位时，按宽度铺满 */
@@ -345,7 +376,8 @@ body {
     position: absolute;
     inset: 0;
     overflow: hidden;
-    background: #ffffff;
+    /* 背景透明：让选中态的淡紫底从父容器透出 */
+    background: transparent;
     touch-action: none;
     opacity: 1;
     transition: opacity 0.22s ease;
@@ -372,7 +404,7 @@ body {
     padding: 2px 7px;
     border-radius: 10px;
     background: rgba(255, 255, 255, 0.82);
-    border: 1px solid rgba(239, 68, 68, 0.35);
+    border: 1px solid rgba(133, 116, 214, 0.30);
     color: #475569;
     font-size: 0.66rem;
     line-height: 1.5;
@@ -382,7 +414,7 @@ body {
 }
 
 .a3-tag-page {
-    color: #ef4444;
+    color: var(--primary-color);
     font-weight: 600;
 }
 
@@ -413,7 +445,8 @@ body {
 /* Right Panel: Tools & Settings */
 .right-panel {
     width: 320px;
-    background: var(--surface-color);
+    /* 外层背景淡紫白，与中间预览区（点阵灰底）形成区分 */
+    background: #f7f5ff;
     border-left: 1px solid var(--border-color);
     padding: 16px;
     display: flex;
@@ -431,6 +464,12 @@ body {
     display: flex;
     flex-direction: column;
     gap: 8px;
+}
+
+/* 功能分组：组间 1px 浅分隔线 + 上下留白（指南区与底部导出区除外） */
+.right-panel > .panel-section:not(.guide-section):not(.footer-actions):not(:first-of-type) {
+    border-top: 1px solid var(--divider-color);
+    padding-top: 14px;
 }
 
 /* ------------------------------------------------------------------
@@ -462,6 +501,11 @@ body {
     align-items: center;
     gap: 8px;
     margin-bottom: 4px;
+}
+
+/* 标题移进 tools-grid 卡片后，与下方按钮的间距统一由卡片的 gap 控制 */
+.tools-grid > h3 {
+    margin-bottom: 0;
 }
 
 /* ==========================================================================
@@ -548,36 +592,36 @@ a:focus-visible {
 }
 
 .btn.primary {
-    background: var(--primary-gradient);
+    background: var(--primary-color);
     color: white;
-    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.25);
+    box-shadow: 0 4px 12px rgba(133, 116, 214, 0.25);
 }
 
 .btn.primary:hover:not(:disabled) {
-    filter: brightness(1.1);
+    background: var(--primary-hover);
 }
 
 .btn.secondary {
     background: white;
     border: 1px solid var(--border-color);
-    color: var(--text-main);
+    color: var(--text-secondary);
 }
 
 .btn.secondary:hover:not(:disabled) {
     border-color: var(--primary-color);
     color: var(--primary-color);
-    background: #f8fafc;
+    background: var(--primary-light);
 }
 
-/* 「导出为 PDF」：紫色主色，与全局 indigo/violet 色调保持一致 */
+/* 「导出为 PDF」：独立的导出主操作色 #755FD1 */
 .btn.success {
-    background: var(--primary-gradient);
+    background: var(--export-color);
     color: white;
-    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.28);
+    box-shadow: 0 4px 12px rgba(117, 95, 209, 0.28);
 }
 
 .btn.success:hover:not(:disabled) {
-    filter: brightness(1.08);
+    background: #6149bd;
 }
 
 .btn.success.large {
@@ -625,7 +669,7 @@ a:focus-visible {
 }
 
 .shadow-btn {
-    box-shadow: 0 4px 6px -1px rgba(99, 102, 241, 0.4), 0 2px 4px -1px rgba(99, 102, 241, 0.2);
+    box-shadow: 0 4px 6px -1px rgba(133, 116, 214, 0.4), 0 2px 4px -1px rgba(133, 116, 214, 0.2);
     transition: all 0.2s;
 }
 
@@ -679,7 +723,6 @@ a:focus-visible {
     color: var(--text-secondary);
 }
 
-
 /* ==========================================================================
    面板按钮分组
    三个按钮并排一行：方向（左转/重置/右转）、分栏（两栏/重置/三栏）
@@ -696,6 +739,28 @@ a:focus-visible {
 
 .rotate-group .btn .material-icons,
 .split-preset-group .btn .material-icons {
+    font-size: 16px;
+}
+
+/* 分割工具：6 个按钮按 3 列 × 2 行排布
+   第一行：两栏 / 三栏 / 增加分割线
+   第二行：一栏 / 重置 / 去除分割线 */
+.split-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.split-grid .btn {
+    flex: 1 1 0;
+    min-width: 0;
+    gap: 4px;
+    font-size: 0.74rem;
+    padding: 8px 4px;
+    white-space: nowrap;
+}
+
+.split-grid .btn .material-icons {
     font-size: 16px;
 }
 
@@ -804,7 +869,7 @@ a:focus-visible {
     padding: 2px 7px;
     border-radius: 10px;
     background: rgba(255, 255, 255, 0.82);
-    border: 1px solid rgba(99, 102, 241, 0.35);
+    border: 1px solid rgba(133, 116, 214, 0.35);
     color: #475569;
     font-size: 0.66rem;
     line-height: 1.5;
@@ -814,7 +879,7 @@ a:focus-visible {
 }
 
 .a3-preview-tag .a3-tag-page {
-    color: #6366f1;
+    color: var(--primary-color);
     font-weight: 600;
 }
 
@@ -852,7 +917,7 @@ a:focus-visible {
 
 /* 预览态标签换成主色，一眼区分 */
 .canvas-mode-badge[data-mode="preview"] {
-    background: rgba(99, 102, 241, 0.92);
+    background: rgba(133, 116, 214, 0.92);
     border-color: rgba(255, 255, 255, 0.35);
 }
 
@@ -872,13 +937,14 @@ a:focus-visible {
 
 /* 预览态：边框换成主色，一眼区分「成品区」与「可编辑的取景框」 */
 .a3-content[data-mode="preview"][data-preview-ready="1"] {
-    border-color: #6366f1;
+    border-color: var(--primary-color);
 }
 
 .rotate-slider input[type="range"] {
     flex: 1;
     width: 100%;
-    accent-color: var(--primary-color);
+    /* 复选框 / 滑块图标色：#6F62C0 */
+    accent-color: var(--selected-text);
     cursor: pointer;
     /* 移动端触摸策略：只把「垂直」平移交给浏览器（页面滚动），
        横向手势留给滑块本身，避免滑动页面时误改滑块值。
@@ -928,7 +994,7 @@ a:focus-visible {
 .fine-step-btn:hover:not(:disabled) {
     border-color: var(--primary-color);
     color: var(--primary-color);
-    background: #f8fafc;
+    background: #f8f9fc;
 }
 
 .fine-step-btn:active:not(:disabled) {
@@ -958,7 +1024,7 @@ a:focus-visible {
    ========================================================================== */
 .guide-steps,
 .tools-grid {
-    background-color: #f8fafc;
+    background-color: #f8f9fc;
     border: 1px solid var(--border-color);
     border-radius: 8px;
     padding: 12px;
@@ -975,7 +1041,7 @@ a:focus-visible {
 .step-num {
     width: 24px;
     height: 24px;
-    background-color: #e0e7ff;
+    background-color: #e4d9ff;
     color: var(--primary-color);
     border-radius: 50%;
     display: flex;
@@ -996,9 +1062,16 @@ a:focus-visible {
 
 .step-text p {
     font-size: 0.85rem;
-    color: var(--text-secondary);
-    line-height: 1.4;
+    color: #4b5563;
+    line-height: 1.6;
     margin: 0;
+}
+
+/* 「（可选）」标注：浅灰弱化，不抢主标题视觉 */
+.optional-tag {
+    color: var(--text-muted);
+    font-weight: 400;
+    font-size: 0.88em;
 }
 
 /* ==========================================================================
@@ -1014,7 +1087,7 @@ a:focus-visible {
     gap: 8px;
     width: 100%;
     padding: 11px 12px;
-    background-color: #f8fafc;
+    background-color: #f8f9fc;
     border: 1px solid var(--border-color);
     border-radius: var(--radius);
     cursor: pointer;
@@ -1025,8 +1098,8 @@ a:focus-visible {
 }
 
 .guide-toggle:hover {
-    background-color: #eef2ff;
-    border-color: #c7d2fe;
+    background-color: var(--primary-light);
+    border-color: #ded7f6;
 }
 
 .guide-toggle:focus-visible {
@@ -1152,26 +1225,6 @@ a:focus-visible {
     margin-bottom: 12px;
 }
 
-/* 「文件导出」标题：放大居中，作为导出区的分区标题 */
-.export-title {
-    display: block;
-    text-align: center;
-    font-size: 1.15rem;
-    font-weight: 700;
-    color: var(--text-main);
-    letter-spacing: 3px;
-    margin-bottom: 0;
-}
-
-/* 标题行：「文件导出」与成品尺寸小字同行，整体居中 */
-.export-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: center;
-    gap: 8px;
-    margin-bottom: 8px;
-}
-
 /* 标题下的成品尺寸说明（A4 210×297mm） */
 .export-size-note {
     margin: 0;
@@ -1206,7 +1259,7 @@ a:focus-visible {
 .select-input:focus {
     /* 注意：这里不能写 outline: none，会盖掉后面统一的 :focus-visible 焦点环 */
     border-color: var(--primary-color);
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+    box-shadow: 0 0 0 3px rgba(133, 116, 214, 0.15);
 }
 
 /* 按钮内长短文案切换（手机版用短文案，避免按钮被撑宽） */
@@ -1224,7 +1277,7 @@ a:focus-visible {
     left: 0;
     right: 0;
     bottom: 0;
-    background: rgba(99, 102, 241, 0.05);
+    background: rgba(133, 116, 214, 0.05);
     backdrop-filter: blur(4px);
     z-index: 1000;
     display: flex;
@@ -1261,10 +1314,10 @@ a:focus-visible {
     max-width: 600px;
     min-height: 300px;
     color: var(--text-secondary);
-    border: 2px dashed #c7d2fe;
+    border: 2px dashed #ded7f6;
     border-radius: 18px;
-    background: linear-gradient(135deg, #f5f3ff 0%, #eef2ff 100%);
-    box-shadow: 0 12px 32px rgba(99, 102, 241, 0.10);
+    background: linear-gradient(135deg, #f8f4ff 0%, #e7e2fa 100%);
+    box-shadow: 0 12px 32px rgba(133, 116, 214, 0.10);
     padding: 36px 32px;
     text-align: center;
     margin: auto;
@@ -1329,11 +1382,20 @@ a:focus-visible {
     background: transparent;
 }
 
-/* A4 分割线 (红色) */
+/* A4 分割线：主色虚线（4 2），非 hover 不抢试卷内容视觉重心 */
 .split-line.split {
-    background-color: #ef4444;
-    box-shadow: 0 0 8px rgba(239, 68, 68, 0.4);
+    background-color: transparent;
+    border-left: 2px dashed var(--primary-color);
+    background-image: none;
     z-index: 101;
+    transition: border-color 0.15s ease;
+}
+
+/* hover：虚线转同色实线 */
+.split-line.split:hover,
+.split-line.split.dragging {
+    border-left-style: solid;
+    border-left-color: var(--primary-color);
 }
 
 /* 密封线 (灰色虚线) */
@@ -1401,8 +1463,19 @@ a:focus-visible {
     white-space: nowrap;
 }
 
+/* 分割控制点：默认隐藏，hover / 拖拽 / 键盘聚焦时显示 */
 .split-line.split::after {
-    color: #ef4444;
+    color: var(--primary-color);
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.85);
+    transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.split-line.split:hover::after,
+.split-line.split.dragging::after,
+.split-line.split:focus-visible::after {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
 }
 
 .split-line.seal::after {
@@ -1421,21 +1494,23 @@ a:focus-visible {
    去除分割线：点击即删 + 选择模式
    ========================================================================== */
 
-/* 选择模式：分割线可点击，改为指针光标 */
+/* 选择模式：分割线可点击删除，紫色实线 + ⊗ 手柄 */
 .canvas-wrapper.remove-split-mode .split-line.split {
     cursor: pointer;
-    background-color: #f59e0b;
-    box-shadow: 0 0 10px rgba(245, 158, 11, 0.6);
+    border-left-style: solid;
+    border-left-color: var(--primary-color);
+    box-shadow: 0 0 8px rgba(133, 116, 214, 0.45);
 }
 
 .canvas-wrapper.remove-split-mode .split-line.split::after {
-    color: #f59e0b;
+    color: var(--primary-color);
     content: '⊗';
+    opacity: 1;
 }
 
 .canvas-wrapper.remove-split-mode .split-line.split:hover {
-    background-color: #fbbf24;
-    box-shadow: 0 0 14px rgba(251, 191, 36, 0.8);
+    border-left-color: #7c4fd4;
+    box-shadow: 0 0 12px rgba(133, 116, 214, 0.7);
 }
 
 /* 「去除分割线」点击删除后的短暂成功反馈 */
@@ -1544,16 +1619,19 @@ body.mask-rect-dragging {
 /* ==========================================================================
    按钮激活态（分栏预设 / 去除模式）
    ========================================================================== */
+/* 选中态：浅紫底 #E7E2FA + 紫字 #6F62C0（与实心主按钮区分层级） */
 .btn.secondary.active-state {
-    background: #eef2ff;
-    border-color: var(--primary-color);
-    color: var(--primary-color);
-    box-shadow: inset 0 0 0 1px rgba(99, 102, 241, 0.25);
+    background: var(--selected-bg);
+    border-color: var(--selected-text);
+    color: var(--selected-text);
+    box-shadow: none;
+    font-weight: 600;
 }
 
 .btn.secondary.active-state:hover:not(:disabled) {
-    background: #e0e7ff;
-    color: var(--primary-color);
+    background: #ded7f6;
+    border-color: var(--selected-text);
+    color: var(--selected-text);
 }
 
 /* ==========================================================================
@@ -1588,12 +1666,12 @@ body:not(.has-doc) .right-panel .btn.secondary:not(.active-state):disabled {
     opacity: 1;
 }
 
-/* 选中态优先级更高：即使在未导入状态，选中的功能键仍是紫色 */
+/* 选中态优先级更高：即使在未导入状态，选中的功能键仍是浅紫底紫字 */
 body:not(.has-doc) .right-panel .btn.secondary.active-state,
 body:not(.has-doc) .right-panel .btn.secondary.active-state:disabled {
-    background: #eef2ff !important;
-    color: var(--primary-color) !important;
-    border-color: var(--primary-color) !important;
+    background: var(--selected-bg) !important;
+    color: var(--selected-text) !important;
+    border-color: var(--selected-text) !important;
 }
 
 /* ==========================================================================
@@ -1907,7 +1985,6 @@ body:not(.has-doc) .right-panel .btn.secondary.active-state:disabled {
         max-height: none;
     }
 
-
     /* Center Panel - Canvas
        占据顶栏与控制面板之间的全部剩余空间，任何时候都保持可见 */
     .center-panel {
@@ -2018,10 +2095,6 @@ body:not(.has-doc) .right-panel .btn.secondary.active-state:disabled {
         font-size: clamp(0.8rem, 0.75rem + 1.2vw, 0.95rem);
     }
 
-    .right-panel .export-title {
-        font-size: clamp(0.85rem, 0.8rem + 1.3vw, 1.05rem);
-    }
-
     .right-panel .guide-toggle-title {
         font-size: clamp(0.82rem, 0.78rem + 1.2vw, 0.95rem);
     }
@@ -2094,28 +2167,14 @@ body:not(.has-doc) .right-panel .btn.secondary.active-state:disabled {
         margin-bottom: 0;
     }
 
-    /* 「文件导出」标题行：标题与成品尺寸小字同行，整体居中 */
-    .footer-actions .export-head {
-        justify-content: center;
-        gap: 6px;
-        margin-bottom: 6px;
-    }
-
-    /* 「文件导出」标题：小号，去掉多余字间距 */
-    .footer-actions .export-title {
-        font-size: 0.82rem;
-        font-weight: 600;
-        letter-spacing: 1px;
-    }
-
     .footer-actions .select-input {
         padding: 7px 30px 7px 10px;
-        font-size: 0.82rem;
+        font-size: 0.9rem;
     }
 
-    /* 标题旁的成品尺寸小字：手机版再收小一档 */
+    /* 标题旁的成品尺寸小字：适度放大，避免过小 */
     .footer-actions .export-size-note {
-        font-size: 0.66rem;
+        font-size: 0.78rem;
         letter-spacing: .3px;
     }
 
@@ -2123,11 +2182,6 @@ body:not(.has-doc) .right-panel .btn.secondary.active-state:disabled {
     .footer-actions #openSortBtn {
         grid-row: 1;
         grid-column: 1;
-    }
-
-    .footer-actions #clearSaveBtn {
-        grid-row: 1;
-        grid-column: 2;
     }
 
     .footer-actions #openSortBtn,
@@ -2186,6 +2240,11 @@ body:not(.has-doc) .right-panel .btn.secondary.active-state:disabled {
 
 /* 超窄屏（<=360px）：进一步压缩，保证主要操作仍然可点 */
 @media (max-width: 360px) {
+    /* 极窄屏：分割工具 6 个按钮改 2 列 × 3 行，避免文字被裁切 */
+    .split-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
     /* 顶栏放不下一行时退回两行布局（与「切换文件」图标化配套） */
     .top-nav-controls {
         order: 3;
@@ -2201,12 +2260,8 @@ body:not(.has-doc) .right-panel .btn.secondary.active-state:disabled {
         padding: 8px 10px;
     }
 
-    .footer-actions .export-title {
-        font-size: 0.78rem;
-    }
-
     .footer-actions .select-input {
-        font-size: 0.78rem;
+        font-size: 0.82rem;
     }
 
     .footer-actions #openSortBtn,
@@ -2387,8 +2442,6 @@ body:not(.has-doc) .right-panel .btn.secondary.active-state:disabled {
     color: var(--text-main);
 }
 
-
-
 /* ==================================================================
    多文件导入：文件列表（拖拽排序）
    ================================================================== */
@@ -2528,8 +2581,9 @@ body:not(.has-doc) .right-panel .btn.secondary.active-state:disabled {
     padding: 0 12px;
     border: 1px solid var(--primary-color);
     border-radius: 8px;
-    background: var(--primary-light);
-    color: var(--primary-color);
+    /* 主按钮：品牌紫填充 + 白字 */
+    background: var(--primary-color);
+    color: #fff;
     cursor: pointer;
     font-size: 13px;
     font-weight: 600;
@@ -2539,8 +2593,8 @@ body:not(.has-doc) .right-panel .btn.secondary.active-state:disabled {
 }
 
 .file-add-btn:hover {
-    background: #e0e7ff;
-    border-color: var(--primary-color);
+    background: var(--primary-hover);
+    border-color: var(--primary-hover);
 }
 
 .file-add-btn .material-icons {
@@ -2555,15 +2609,15 @@ body:not(.has-doc) .right-panel .btn.secondary.active-state:disabled {
     width: 100%;
 }
 
-/* 「导入新文件」：中性外观，与「添加文件」（浅紫）区分，语义更清晰 */
+/* 「导入新文件」：次要按钮，白底 + 灰边框 #d1d5db + 灰字 */
 .file-add-btn.import-new {
-    background: var(--surface-color);
-    border-color: var(--border-color);
-    color: var(--text-main);
+    background: #fff;
+    border-color: #d1d5db;
+    color: #6b7280;
 }
 
 .file-add-btn.import-new:hover {
-    background: #f8fafc;
+    background: var(--primary-light);
     border-color: var(--primary-color);
     color: var(--primary-color);
 }
@@ -2575,7 +2629,6 @@ body:not(.has-doc) .right-panel .btn.secondary.active-state:disabled {
         min-width: 0;
     }
 }
-
 
 .file-list {
     list-style: none;
@@ -2593,18 +2646,23 @@ body:not(.has-doc) .right-panel .btn.secondary.active-state:disabled {
     align-items: center;
     gap: 5px;
     padding: 7px 8px;
-    border: 1px solid var(--border-color);
+    border: 1px solid #e5e7eb;
     border-radius: 8px;
     background: var(--surface-color);
     cursor: pointer;
     font-size: 13px;
-    transition: border-color .15s, box-shadow .15s;
+    transition: border-color .15s, box-shadow .15s, background .15s;
     user-select: none;
 }
 
 .file-card:hover {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+/* 当前正在编辑的文件：淡紫底 + 主色边框 */
+.file-card.active {
+    background: var(--selected-bg);
     border-color: var(--primary-color);
-    box-shadow: var(--shadow-sm);
 }
 
 .file-badge {
@@ -2618,11 +2676,11 @@ body:not(.has-doc) .right-panel .btn.secondary.active-state:disabled {
 }
 
 .file-badge.is-pdf {
-    background: #ef4444;
+    background: var(--primary-color);
 }
 
 .file-badge.is-img {
-    background: #0ea5e9;
+    background: #7c9ce6;
 }
 
 .file-name {
@@ -2631,14 +2689,14 @@ body:not(.has-doc) .right-panel .btn.secondary.active-state:disabled {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    color: var(--text-color);
+    color: #333333;
 }
 
 .file-pages {
     flex-shrink: 0;
     font-size: 10px;
-    color: var(--text-secondary);
-    opacity: .85;
+    color: #6b7280;
+    opacity: 1;
 }
 
 .file-remove {
@@ -2853,6 +2911,11 @@ body.modal-open {
     display: block;
 }
 
+/* 成品页缩略图：A4 竖版比例 */
+.sort-thumb-a4 {
+    height: 66px;
+}
+
 .sort-info {
     flex: 1 1 auto;
     min-width: 0;
@@ -2908,6 +2971,13 @@ body.modal-open {
 
 .sort-op .material-icons {
     font-size: 16px;
+}
+
+/* 删除页按钮：hover 显示危险色，与普通上移/下移区分 */
+.sort-op.sort-op-danger:hover:not(:disabled) {
+    background: #fef2f2;
+    border-color: var(--danger-color);
+    color: var(--danger-color);
 }
 
 .sort-panel-foot {
@@ -2984,11 +3054,14 @@ body.modal-open {
             margin: 6px 0;
         }
 
-        /* 各功能模块：撑满剩余空间，控件在模块内垂直居中 */
+        /* 各功能模块：按内容自然高度，不强行拉成等高。
+           flex:0 0 auto —— 不 grow（避免模块被拉伸成一样高）、不 shrink（避免窗口
+           变矮 / 浏览器放大时按钮被压扁裁切），高度由内容决定，靠统一内边距与
+           组间距达成整齐；内容超高时由面板整体滚动。 */
         .right-panel > .panel-section {
-            flex: 1 1 auto;
-            justify-content: center;
-            min-height: 0;
+            flex: 0 0 auto;
+            justify-content: flex-start;
+            min-height: auto;
         }
 
         /* 「操作指南」折叠时不必撑高 */
@@ -3001,7 +3074,7 @@ body.modal-open {
            此时改为由面板整体滚动，模块保持自然高度。
            :has() 依据「指南是否展开」自动切换，无需额外 JS 状态。 */
         .right-panel:has(.guide-toggle[aria-expanded="true"]) > .panel-section {
-            flex: 1 0 auto;
+            flex: 0 0 auto;
         }
 
         /* 展开后的指南内容独立滚动：
@@ -3067,11 +3140,6 @@ body.modal-open {
             padding: clamp(5px, 0.5vh + 3px, 12px) clamp(28px, 1.8vw, 40px) clamp(5px, 0.5vh + 3px, 12px) clamp(9px, 0.7vw, 16px);
         }
 
-        /* 导出区标题 */
-        .right-panel .export-title {
-            font-size: clamp(0.88rem, 0.8rem + 0.25vh, 1.1rem);
-        }
-
         .right-panel .export-size-note {
             font-size: clamp(0.62rem, 0.58rem + 0.15vh, 0.78rem);
         }
@@ -3103,11 +3171,6 @@ body.modal-open {
     .footer-actions #openSortBtn {
         grid-row: 1;
         grid-column: 1;
-    }
-
-    .footer-actions #clearSaveBtn {
-        grid-row: 1;
-        grid-column: 2;
     }
 
     .footer-actions .export-options {
@@ -3268,22 +3331,13 @@ body.modal-open {
         margin-bottom: 4px;
     }
 
-    .export-head {
-        margin-bottom: 3px;
-    }
-
-    .export-title {
-        font-size: 0.88rem;
-        letter-spacing: 2px;
-    }
-
     .export-size-note {
-        font-size: 0.62rem;
+        font-size: 0.82rem;
     }
 
     .select-input {
         padding: 5px 28px 5px 9px;
-        font-size: 0.82rem;
+        font-size: 0.95rem;
     }
 
     .spacer {
@@ -3296,19 +3350,19 @@ body.modal-open {
     }
 
     .guide-toggle-title {
-        font-size: 0.82rem;
+        font-size: 0.9rem;
     }
 
-    /* 导出区三个次级按钮压扁 */
+    /* 导出区按钮：字号与其它功能按钮保持一致（不过度压小） */
     .footer-actions .btn {
-        padding: 4px 8px;
-        font-size: 0.78rem;
+        padding: 5px 8px;
+        font-size: 0.9rem;
         gap: 5px;
     }
 
     .footer-actions #exportBtn.btn.success.large {
         padding: 6px 12px;
-        font-size: 0.9rem;
+        font-size: 0.95rem;
     }
 
     /* 「导出前排序」与「清除本文件保存记录」并排一行 */
@@ -3323,4 +3377,197 @@ body.modal-open {
     .footer-actions .spacer {
         display: none;
     }
+}
+
+/* ==========================================================================
+   右侧工具栏 · 组件布局统一规范
+   --------------------------------------------------------------------------
+   · 同组同行按钮：高度强制统一（align-items:stretch + 统一 min-height），
+     宽度自适应（flex 1 1 auto）+ 最小宽度保底（避免窄屏被挤成一条缝）。
+   · 滑块 / 数值输入行：特殊控件，独立高度，不受按钮等高规则约束。
+   · 大模块卡片：高度按内容自然排布，不强行拉成等高；整齐感由统一的
+     内边距（.tools-grid padding）与组间距（.right-panel gap + 分隔线）提供。
+   ========================================================================== */
+
+/* 1) 按钮组容器：同组同行按钮拉伸到同一高度 */
+.btn-group,
+.split-grid {
+    align-items: stretch;
+}
+
+/* 2) 组内按钮：宽度自适应 + 最小宽度保底 + 高度统一 */
+.btn-group > .btn,
+.split-grid > .btn {
+    flex: 1 1 auto;
+    min-width: 58px;
+    min-height: 30px;
+    /* 高度统一：忽略内容差异，同行按钮等高 */
+    align-self: stretch;
+}
+
+/* 三列分栏按钮文字较长（增加/去除分割线），给更高保底宽度 */
+.split-grid > .btn {
+    min-width: 64px;
+}
+
+/* 3) 滑块 / 数值行：保持自然高度，不套用按钮的 min-height / 拉伸 */
+.rotate-slider,
+.fine-stepper,
+.rotate-slider-val,
+.fine-step-btn,
+.rotate-slider input[type="range"],
+.fine-stepper input[type="range"] {
+    align-self: auto;
+    min-height: 0;
+}
+
+/* 4) 桌面端微调：模块已按内容高度排布，这里只统一按钮行高与间距 */
+@media (min-width: 769px) {
+    .btn-group > .btn,
+    .split-grid > .btn {
+        min-height: 30px;
+    }
+}
+
+/* ==========================================================================
+   右侧面板 · 背景层级与交互配色（最终统一规范）
+   --------------------------------------------------------------------------
+   层级：外层 #F7F5FF（淡紫白） > 功能卡片 #FBFAFF（近白） > 中间预览区（灰点阵）
+   紫色只出现在交互状态：选中态 / 主按钮 / 复选框，背景保持极浅。
+   ========================================================================== */
+
+/* 1) 功能分组卡片：近白底 + 可见淡紫边框 + 柔和阴影，卡片轮廓清晰 */
+.guide-steps,
+.tools-grid,
+.guide-toggle {
+    background-color: #fbfaff !important;
+    border: 1px solid #ded7f6 !important;
+    box-shadow: 0 1px 3px rgba(111, 98, 192, 0.08), 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+/* 导出区卡片：与上方功能卡片同款的近白底 + 可见淡紫边框 + 圆角 + 阴影 */
+.footer-actions {
+    background: #fbfaff !important;
+    border: 1px solid #ded7f6 !important;
+    /* 桌面端原本未定义圆角（只有手机端有），这里统一补上 8px 与上方卡片一致 */
+    border-radius: var(--radius) !important;
+    box-shadow: 0 1px 3px rgba(111, 98, 192, 0.08), 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+/* 2) 所有「应用当前页 / 应用所有页 / 应用」主操作按钮统一走 .btn.primary 组件
+   （#8574D6 白字 + 自带 hover 加深 / 禁用灰化），见 index.html 中的 class 调整。
+   这里只补一条：主操作按钮内的图标始终是白色，避免继承次级灰。 */
+.btn.primary .material-icons {
+    color: inherit;
+}
+
+/* 3) 复选框 / 滑块勾选态：#6F62C0（accent-color 已在基础样式设置，此处确保） */
+.right-panel input[type="range"],
+.right-panel input[type="checkbox"] {
+    accent-color: var(--selected-text) !important;
+}
+
+/* ==========================================================================
+   操作指南展开：标题栏 + 内容区合并为一张连续卡片（消除交界断层）
+   --------------------------------------------------------------------------
+   断层原因：标题栏与内容区各自带 1px 边框 + 阴影，上下紧贴时交界处出现
+   双重阴影线与边框。展开时让标题栏去掉下边框/阴影，由内容区承担唯一外框。
+   ========================================================================== */
+.guide-toggle[aria-expanded="true"] {
+    border-bottom-color: transparent !important;
+    border-bottom-left-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+    box-shadow: none !important;
+}
+
+.guide-toggle[aria-expanded="true"] + .guide-steps {
+    border-top-color: transparent !important;
+    border-top-left-radius: 0 !important;
+    border-top-right-radius: 0 !important;
+    /* 由内容区承担整张卡片的外阴影 */
+    box-shadow: 0 1px 3px rgba(111, 98, 192, 0.08), 0 1px 2px rgba(0, 0, 0, 0.03) !important;
+}
+
+/* 操作指南区内部间距强制为 0：消除标题栏下方的 3px 缝隙（桌面端被
+   .panel-section gap 覆盖所致），避免外层淡紫背景透出形成横线。收起/展开均生效。 */
+.guide-section {
+    gap: 0 !important;
+}
+
+/* 操作指南（首个模块）下方不需要分隔线：紧跟其后的 .panel-divider（1px 横线）
+   与方向调整模块的 border-top 都要去掉，否则指南卡片下方会出现多余横线。 */
+.right-panel > .guide-section + .panel-divider {
+    display: none !important;
+}
+.right-panel > .guide-section + .panel-divider + .panel-section {
+    border-top: 0 !important;
+    padding-top: 6px !important;
+}
+
+/* 导出区 padding 与上方功能卡片（.tools-grid）完全一致，
+   避免内容贴边框太紧、视觉上比上面卡片窄。 */
+@media (max-width: 768px) {
+    .footer-actions {
+        padding: clamp(7px, 1.6vw + 4px, 14px) !important;
+    }
+}
+@media (min-width: 769px) {
+    .footer-actions {
+        padding: 6px 7px !important;
+    }
+}
+/* 「清除本文件记录」按钮：文字强制单行显示，字号按容器宽度自适应缩放，
+   图标缩小并固定不换行，避免窄面板下文字被挤成两行。 */
+.footer-actions #clearSaveBtn {
+    white-space: nowrap !important;
+    font-size: clamp(0.6rem, 0.5rem + 0.55vw, 0.78rem) !important;
+    gap: 3px !important;
+    padding: 8px 3px !important;
+    line-height: 1.2 !important;
+}
+.footer-actions #clearSaveBtn .btn-label-long {
+    white-space: nowrap !important;
+}
+.footer-actions #clearSaveBtn .material-icons {
+    font-size: clamp(14px, 12px + 0.5vw, 18px) !important;
+    flex-shrink: 0 !important;
+}
+
+/* 导出模式下拉框文字居中：左右 padding 对称（各留出箭头宽度），
+   这样 text-align:center 计算出的中心与卡片视觉中心一致。 */
+.footer-actions .select-input {
+    text-align: center !important;
+    text-align-last: center !important;
+    padding-left: 32px !important;
+    padding-right: 32px !important;
+}
+.footer-actions .select-input option {
+    text-align: center;
+}
+
+/* ==========================================================================
+   文件导出区：重构为与其他功能分组完全相同的结构
+   panel-section.footer-actions（纯容器） > .tools-grid（卡片） > h3 + 控件
+   这样标题字号/位置/间距自动与其他模块一致，无需任何特殊覆盖。
+   ========================================================================== */
+.footer-actions {
+    display: block !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+}
+.footer-actions > .tools-grid {
+    /* 卡片样式由基础 .tools-grid 提供，这里确保占满宽度 */
+    width: 100%;
+}
+/* 导出操作行：两个按钮并排，宽度自适应 */
+.footer-actions .export-action-row {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+}
+.footer-actions .export-action-row .btn {
+    flex: 1 1 auto;
+    min-width: 0;
 }

@@ -98,6 +98,9 @@ export function changePage(pageNum) {
     resetView();
     updatePageControls();
 
+    // 同步左侧「正在编辑的文件」卡片高亮（动态导入避免循环依赖）
+    import('./file-list.js').then(m => m.syncActiveFileCard()).catch(() => {});
+
     // 更新缩略图选中状态
     const thumbs = elements.thumbnailsPanel.querySelectorAll('.thumbnail-item');
     thumbs.forEach(t => t.classList.remove('active'));

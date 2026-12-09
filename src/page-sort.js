@@ -1,20 +1,25 @@
 /**
- * 导出前手动排序面板
+ * 导出前手动排序面板（成品页级别）
  *
- * 这是页面顺序的**唯一**调整入口 —— 无论同一文件的页还是不同文件的页，
- * 都可以在这里逐页拖动或用上下按钮移动。
+ * 排序单位是「成品页」：一个源页经分割线切开后，每一栏都是一张独立的 A4 成品页，
+ * 在面板里各自显示为一张卡片，可拖动 / 上下移 / 删除 / 重排。
+ * 缩略图显示该成品页在 A4 上的最终效果（旋转 + 密封裁切 + 擦除 + 留白），
+ * 与导出结果一致。
  *
- * 面板内是当前页面顺序的工作副本，拖拽或用上下按钮调整，
- * 点「应用」后才会真正写回；点「取消」或关闭则放弃本次改动。
+ * 面板内是成品页序列的工作副本，点「应用顺序」后才写回 state.outputPages；
+ * 点「取消」或关闭则放弃本次改动。
+ *
+ * 若分割线 / 密封线 / 旋转等配置在面板打开后发生变化，成品页会错位，
+ * 因此每次打开面板都先 ensureOutputPages() 校验指纹并按需重建。
  */
 import { state } from './state.js';
 import { elements } from './dom.js';
-import { reorderPages } from './documents.js';
-import { renderThumbnails, renderCurrentPage, updatePageControls } from './viewer.js';
 import { showToast } from './toast.js';
-import { loadImage } from './utils.js';
+import {
+    ensureOutputPages, buildOutputPages, applyOutputPages, renderOutputThumb
+} from './output-pages.js';
 
-/** 面板内的工作副本：[{ docId, localPage }] */
+/** 面板内的工作副本：成品页数组 [{ docId, localPage, sliceIndex, sliceRange }] */
 let working = [];
 
 /** 正在被拖拽的条目下标 */
@@ -28,12 +33,19 @@ export function openSortPanel() {
         showToast('请先导入文件', 'info');
         return;
     }
-    working = state.pageSlots.map(s => ({ docId: s.docId, localPage: s.localPage }));
+    // 配置变化时重建成品页序列，避免 sliceIndex 与当前切割结果错位
+    const rebuilt = ensureOutputPages();
+    working = state.outputPages.map(p => ({
+        docId: p.docId,
+        localPage: p.localPage,
+        sliceIndex: p.sliceIndex,
+        sliceRange: [p.sliceRange[0], p.sliceRange[1]]
+    }));
     renderSortPanel();
     elements.sortPanel.hidden = false;
-    // 触发过渡动画
     requestAnimationFrame(() => elements.sortPanel.classList.add('open'));
     document.body.classList.add('modal-open');
+    if (rebuilt) showToast('切割设置已变化，成品页列表已更新', 'info');
 }
 
 /**
@@ -46,24 +58,27 @@ export function closeSortPanel() {
 }
 
 /**
- * 应用排序
+ * 应用排序：把工作副本写回成品页序列
  */
 export async function applySort() {
-    const changed = reorderPages(working);
+    const before = state.outputPages.length;
+    const changed = !sameOrder(state.outputPages, working) || before !== working.length;
+    const removedCount = before - working.length;
+
+    applyOutputPages(working);
     closeSortPanel();
 
-    if (state.currentPage > state.totalPages) {
-        state.currentPage = state.totalPages;
+    let msg;
+    if (removedCount > 0) {
+        msg = `已删除 ${removedCount} 张成品页${working.length ? '并更新顺序' : ''}`;
+    } else {
+        msg = changed ? '成品页顺序已更新' : '顺序没有变化';
     }
-    updatePageControls();
-    await renderThumbnails();
-    await renderCurrentPage();
-
-    showToast(changed ? '页面顺序已更新' : '顺序没有变化', changed ? 'success' : 'info');
+    showToast(msg, changed ? 'success' : 'info');
 }
 
 /**
- * 恢复默认顺序（按文件导入先后 + 文件内页序）
+ * 恢复默认顺序：按文件导入先后 + 页序 + 栏序重排当前成品页（不找回已删除的）
  */
 export function resetSort() {
     const order = new Map();
@@ -72,10 +87,21 @@ export function resetSort() {
         const oa = order.has(a.docId) ? order.get(a.docId) : 999;
         const ob = order.has(b.docId) ? order.get(b.docId) : 999;
         if (oa !== ob) return oa - ob;
-        return a.localPage - b.localPage;
+        if (a.localPage !== b.localPage) return a.localPage - b.localPage;
+        return a.sliceIndex - b.sliceIndex;
     });
     renderSortPanel();
     showToast('已恢复默认顺序（应用后生效）', 'info');
+}
+
+/**
+ * 恢复默认文件：按当前切割配置重建全部成品页，找回被手动删除的成品页。
+ * 从当前会话已加载的文档数据重建——不读取磁盘源文件、不需要重新导入。
+ */
+export function resetFiles() {
+    working = buildOutputPages();
+    renderSortPanel();
+    showToast('已找回全部成品页（应用后生效）', 'info');
 }
 
 /**
@@ -86,14 +112,13 @@ async function renderSortPanel() {
     if (!list) return;
 
     if (elements.sortPanelCount) {
-        elements.sortPanelCount.textContent = `${working.length} 页`;
+        elements.sortPanelCount.textContent = `${working.length} 张`;
     }
 
     list.innerHTML = '';
 
-    // 先建占位，保持顺序稳定
     const slots = [];
-    working.forEach((slot, index) => {
+    working.forEach((page, index) => {
         const li = document.createElement('li');
         li.className = 'sort-item';
         li.draggable = true;
@@ -104,27 +129,37 @@ async function renderSortPanel() {
         order.textContent = index + 1;
 
         const thumbBox = document.createElement('span');
-        thumbBox.className = 'sort-thumb';
+        thumbBox.className = 'sort-thumb sort-thumb-a4';
 
         const info = document.createElement('span');
         info.className = 'sort-info';
 
-        const source = getPageSourceOf(slot);
-        const doc = source ? source.doc : null;
+        const doc = state.documents.find(d => d.id === page.docId);
         const name = document.createElement('span');
         name.className = 'sort-name';
         name.textContent = doc ? doc.name : '未知文件';
 
         const sub = document.createElement('span');
         sub.className = 'sort-sub';
-        sub.textContent = doc
-            ? (doc.type === 'pdf' ? `第 ${slot.localPage} 页 / 共 ${doc.pageCount} 页` : '图片')
-            : '';
+        sub.textContent = `第 ${page.localPage} 页 · 第 ${page.sliceIndex + 1} 栏`;
 
         info.append(name, sub);
 
         const ops = document.createElement('span');
         ops.className = 'sort-ops';
+
+        // 删除本张成品页（置于上移/下移左侧）
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'sort-op sort-op-danger';
+        del.title = working.length > 1 ? '删除此成品页（应用后生效）' : '至少需要保留一张';
+        del.setAttribute('aria-label', '删除此成品页');
+        del.innerHTML = '<span class="material-icons">delete_outline</span>';
+        del.disabled = working.length <= 1;
+        del.addEventListener('click', (e) => {
+            e.stopPropagation();
+            removeItem(index);
+        });
 
         const up = document.createElement('button');
         up.type = 'button';
@@ -144,7 +179,7 @@ async function renderSortPanel() {
         down.disabled = index === working.length - 1;
         down.addEventListener('click', () => moveItem(index, index + 1));
 
-        ops.append(up, down);
+        ops.append(del, up, down);
 
         li.append(order, thumbBox, info, ops);
 
@@ -188,24 +223,31 @@ async function renderSortPanel() {
         });
 
         list.appendChild(li);
-        slots.push({ slot, li, thumbBox });
+        slots.push({ page, thumbBox });
     });
 
-    // 并行渲染缩略图
-    await Promise.all(slots.map(async ({ slot, thumbBox }) => {
-        const source = getPageSourceOf(slot);
-        if (!source) return;
+    // 并行渲染成品页缩略图（A4 效果）
+    await Promise.all(slots.map(async ({ page, thumbBox }) => {
         try {
-            const canvas = await renderThumb(source);
+            const canvas = await renderOutputThumb(page);
             if (canvas) thumbBox.appendChild(canvas);
         } catch (e) { /* 缩略图失败不影响排序 */ }
     }));
 }
 
 /**
+ * 比较两个成品页序列是否同序同内容
+ */
+function sameOrder(a, b) {
+    if (a.length !== b.length) return false;
+    return a.every((p, i) => {
+        const q = b[i];
+        return p.docId === q.docId && p.localPage === q.localPage && p.sliceIndex === q.sliceIndex;
+    });
+}
+
+/**
  * 上移 / 下移一项
- * @param {number} from 源下标
- * @param {number} to 目标下标
  */
 function moveItem(from, to) {
     if (to < 0 || to >= working.length || from === to) return;
@@ -215,40 +257,15 @@ function moveItem(from, to) {
 }
 
 /**
- * 根据槽位找到源（面板打开期间 state.pageSlots 可能已变化，这里用 documents 兜底）
- * @param {Object} slot 页面槽位
+ * 删除一张成品页（仅从工作副本移除，点「应用顺序」后生效）
+ * 至少保留一张，避免导出 0 页。
  */
-function getPageSourceOf(slot) {
-    const doc = state.documents.find(d => d.id === slot.docId);
-    if (!doc) return null;
-    return { doc, localPage: slot.localPage, isPdf: doc.type === 'pdf' };
-}
-
-/**
- * 渲染单页缩略图
- * @param {Object} source 页面源
- * @returns {Promise<HTMLCanvasElement|null>}
- */
-async function renderThumb(source) {
-    const scale = 0.18;
-    const canvas = document.createElement('canvas');
-
-    if (source.isPdf) {
-        const page = await source.doc.pdfDoc.getPage(source.localPage);
-        const viewport = page.getViewport({ scale });
-        canvas.width = viewport.width;
-        canvas.height = viewport.height;
-        await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
-    } else {
-        const img = new Image();
-        img.src = source.doc.imageUrl;
-        // 带 onerror + 超时的加载：图片损坏时 reject 而非永久挂起
-        await loadImage(img);
-        const w = Math.max(1, Math.round(img.width * scale));
-        const h = Math.max(1, Math.round(img.height * scale));
-        canvas.width = w;
-        canvas.height = h;
-        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+function removeItem(index) {
+    if (index < 0 || index >= working.length) return;
+    if (working.length <= 1) {
+        showToast('至少需要保留一张成品页', 'info');
+        return;
     }
-    return canvas;
+    working.splice(index, 1);
+    renderSortPanel();
 }

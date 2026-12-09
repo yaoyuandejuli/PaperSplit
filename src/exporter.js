@@ -4,6 +4,7 @@ import { getPageConfig } from './editor.js';
 import { getPageSource } from './documents.js';
 import { rotateCanvas, rotatedBounds, buildEraseOverlay, loadImage } from './utils.js';
 import { getSliceRanges, getVerticalRange, computePlacement, getMaskRectsInSlice, A4_WIDTH, A4_HEIGHT } from './export-geometry.js';
+import { ensureOutputPages } from './output-pages.js';
 
 /**
  * 导出渲染参数
@@ -201,65 +202,58 @@ async function preparePage(pageNum) {
 }
 
 /**
- * 把一页切成若干张 A4 成品页并写入 PDF
+ * 把源页素材按指定横向区间切成一张 A4 成品页
  *
- * 切片画布的绘制与 JPEG 编码是本页最耗时的部分（每栏一张全尺寸位图）。
- * 这里把「编码」这一步提前到并行阶段做完，主线程只负责串行地写 PDF ——
- * JPEG 编码是纯 CPU 计算，交给并发执行能显著缩短总耗时。
+ * 区间来自成品页序列（sliceRange），因此一张源页的每一栏都能被单独导出，
+ * 并按成品页序列的顺序写入 PDF。
  *
  * @param {Object} page preparePage 的产物
+ * @param {[number,number]} range 横向切割区间 [x0, x1]（比例 0~1）
  * @param {string} mode 摆放模式（'a4-fit' | 'a4-fill' | 'a4-cover'）
- * @returns {Promise<Array<{imgData:Uint8Array, placement:Object}>>} 各切片的成品数据
+ * @returns {Promise<{imgData:Uint8Array, placement:Object}|null>} 成品数据
  */
-async function buildSlices(page, mode) {
-    const { config, ranges, vStart, vRatio, outputScale, workCanvas, eraseOverlay, appliedMasks } = page;
-    const out = [];
+async function buildOneSlice(page, range, mode) {
+    const { vStart, vRatio, outputScale, workCanvas, eraseOverlay, appliedMasks } = page;
+    const startXRatio = range[0];
+    const endXRatio = range[1];
+    const widthRatio = endXRatio - startXRatio;
 
-    for (const rng of ranges) {
-        const startXRatio = rng[0];
-        const endXRatio = rng[1];
-        const widthRatio = endXRatio - startXRatio;
+    // 忽略过小的切片
+    if (widthRatio <= 0.01) return null;
 
-        // 忽略过小的切片
-        if (widthRatio <= 0.01) continue;
+    const sx = workCanvas.width * startXRatio;
+    const sy = workCanvas.height * vStart;        // 顶部密封带裁掉的高度
+    const sWidth = workCanvas.width * widthRatio;
+    const sHeight = workCanvas.height * vRatio;    // 上下密封带之间的有效高度
 
-        const sx = workCanvas.width * startXRatio;
-        const sy = workCanvas.height * vStart;        // 顶部密封带裁掉的高度
-        const sWidth = workCanvas.width * widthRatio;
-        const sHeight = workCanvas.height * vRatio;    // 上下密封带之间的有效高度
+    // 创建切片 Canvas
+    const sliceCanvas = document.createElement('canvas');
+    sliceCanvas.width = sWidth;
+    sliceCanvas.height = sHeight;
+    const sliceCtx = sliceCanvas.getContext('2d');
+    sliceCtx.drawImage(workCanvas, sx, sy, sWidth, sHeight, 0, 0, sWidth, sHeight);
 
-        // 创建切片 Canvas
-        const sliceCanvas = document.createElement('canvas');
-        sliceCanvas.width = sWidth;
-        sliceCanvas.height = sHeight;
-        const sliceCtx = sliceCanvas.getContext('2d');
-        sliceCtx.drawImage(workCanvas, sx, sy, sWidth, sHeight, 0, 0, sWidth, sHeight);
-
-        // 「擦除内容 · 框选」：把【已应用】的遮盖区域覆盖为白色，彻底擦除该处内容
-        // （导出为位图，覆盖后无法从 PDF 中提取/还原原文）
-        const maskRects = getMaskRectsInSlice(
-            appliedMasks, workCanvas.width, workCanvas.height, sx, sWidth, sy, sHeight
-        );
-        for (const r of maskRects) {
-            sliceCtx.fillStyle = '#ffffff';
-            sliceCtx.fillRect(r.x, r.y, r.w, r.h);
-        }
-
-        // 「擦除内容 · 涂抹」：叠加白色笔迹层，擦除笔迹经过的内容
-        if (eraseOverlay) {
-            sliceCtx.drawImage(eraseOverlay, sx, sy, sWidth, sHeight, 0, 0, sWidth, sHeight);
-        }
-
-        const imgData = await canvasToJpegBytes(sliceCanvas, JPEG_QUALITY);
-        // 切片已编码成二进制，原画布立即释放，避免多页导出时内存堆积
-        releaseCanvas(sliceCanvas);
-
-        // 根据摆放模式 + 裁剪后调整比例，确定内容在 A4 页面上的绘制区域
-        const placement = computePlacement(mode, sWidth / sHeight, outputScale);
-        out.push({ imgData, placement });
+    // 「擦除内容 · 框选」：把【已应用】的遮盖区域覆盖为白色，彻底擦除该处内容
+    const maskRects = getMaskRectsInSlice(
+        appliedMasks, workCanvas.width, workCanvas.height, sx, sWidth, sy, sHeight
+    );
+    for (const r of maskRects) {
+        sliceCtx.fillStyle = '#ffffff';
+        sliceCtx.fillRect(r.x, r.y, r.w, r.h);
     }
 
-    return out;
+    // 「擦除内容 · 涂抹」：叠加白色笔迹层，擦除笔迹经过的内容
+    if (eraseOverlay) {
+        sliceCtx.drawImage(eraseOverlay, sx, sy, sWidth, sHeight, 0, 0, sWidth, sHeight);
+    }
+
+    const imgData = await canvasToJpegBytes(sliceCanvas, JPEG_QUALITY);
+    // 切片已编码成二进制，原画布立即释放，避免多页导出时内存堆积
+    releaseCanvas(sliceCanvas);
+
+    // 根据摆放模式 + 裁剪后调整比例，确定内容在 A4 页面上的绘制区域
+    const placement = computePlacement(mode, sWidth / sHeight, outputScale);
+    return { imgData, placement };
 }
 
 /**
@@ -279,6 +273,10 @@ export async function exportPdf() {
     const mode = elements.exportFitSelect ? elements.exportFitSelect.value : 'a4-fit';
 
     try {
+        // 配置若已变化，先重建成品页序列，保证 sliceIndex 与当前切割一致
+        ensureOutputPages();
+        const outputPages = state.outputPages;
+
         // 延迟创建：统一使用标准 A4 纵向
         let doc = null;
 
@@ -286,67 +284,91 @@ export async function exportPdf() {
         // 首屏加载体积约减半
         const { jsPDF } = await import('jspdf');
 
-        const total = state.totalPages;
-
-        /**
-         * 按并发度分批处理页面
-         *
-         * 每一批内：并发准备素材 + 并发编码切片（纯计算，收益最大）
-         * 批次之间：串行写入 PDF（doc.addImage 必须有序）
-         *
-         * 分批而不是「全部并发 + 全部串行写」是为了把内存峰值控制在
-         * EXPORT_CONCURRENCY 页的量级，而不是全部页数。
-         *
-         * @param {Array<number>} pageNums 本批要处理的页码
-         * @returns {Promise<Array<{imgData:Uint8Array, placement:Object}>>>} 本批的切片数据
-         */
-        async function processBatch(pageNums) {
-            // 第一步：并发准备页面素材（栅格化 PDF / 图片）
-            const pages = await Promise.all(pageNums.map((n) => preparePage(n)));
-
-            // 第二步：并发切分 + JPEG 编码（CPU 密集，并行收益最明显）
-            const sliceGroups = await Promise.all(
-                pages.map((p) => (p ? buildSlices(p, mode) : Promise.resolve([])))
-            );
-
-            // 第三步：释放本页的中间画布（切片已编码成二进制）
-            pages.forEach((p) => {
-                if (!p) return;
-                releaseCanvas(p.workCanvas);
-                releaseCanvas(p.eraseOverlay);
-            });
-
-            // 第四步：按页码顺序串行写入 PDF
-            const ordered = [];
-            for (let i = 0; i < pages.length; i++) {
-                if (!pages[i]) continue;
-                for (const s of sliceGroups[i]) ordered.push(s);
-            }
-            return ordered;
+        const total = outputPages.length;
+        if (!total) {
+            alert('没有可导出的内容');
+            return;
         }
 
-        // 遍历所有原始页面（分批并发）
-        for (let start = 1; start <= total; start += EXPORT_CONCURRENCY) {
-            const pageNums = [];
-            for (let i = start; i < start + EXPORT_CONCURRENCY && i <= total; i++) {
-                pageNums.push(i);
-            }
+        /**
+         * 按成品页序列导出，性能核心：一个源页只栅格化一次。
+         *
+         * 成品页 = 源页的某一栏，顺序可能被用户打乱。pdfjs 的 page.render 是
+         * 最耗时的一步（每页约 100ms+），若按成品页顺序逐张渲染，同一源页的
+         * 多栏会被重复栅格化。因此改为：
+         *   1) 按源页分组：一个源页栅格化一次，切出它所有需要的栏；
+         *   2) 每批并发处理若干源页，切片编码成 JPEG 字节（体积小，可驻留内存）；
+         *   3) 结果按「成品页原始下标」存进数组；
+         *   4) 全部完成后，按成品页序列顺序串行写入 PDF。
+         *
+         * 这样无论顺序怎么打乱，每个源页都只渲染一次；内存峰值由并发源页数控制。
+         */
+        // 预解析每个成品页的来源全局页码（1-based，0 表示源页已不存在）
+        const resolved = outputPages.map(op => {
+            const g = state.pageSlots.findIndex(s => s.docId === op.docId && s.localPage === op.localPage) + 1;
+            return { op, g };
+        });
 
-            setExportProgress(start, total);
-            const slices = await processBatch(pageNums);
+        // 按源页分组：全局页码 -> [{ 成品页下标, sliceRange }]
+        const bySource = new Map();
+        resolved.forEach((b, idx) => {
+            if (b.g <= 0) return;
+            if (!bySource.has(b.g)) bySource.set(b.g, []);
+            bySource.get(b.g).push({ idx, range: b.op.sliceRange });
+        });
+        const sourceNums = [...bySource.keys()];
 
-            for (const s of slices) {
-                const { drawX, drawY, drawW, drawH } = s.placement;
+        // results[idx] = 该成品页的切片数据；与成品页序列一一对应
+        const results = new Array(total).fill(null);
+        let doneSources = 0;
 
-                // 纸张统一为标准 A4 (210×297mm)
-                if (!doc) {
-                    doc = new jsPDF({ unit: 'mm', orientation: 'portrait', format: [A4_WIDTH, A4_HEIGHT] });
-                } else {
-                    doc.addPage([A4_WIDTH, A4_HEIGHT], 'portrait');
+        // 按源页分批并发：每批栅格化若干源页，切出各自所有栏
+        for (let start = 0; start < sourceNums.length; start += EXPORT_CONCURRENCY) {
+            const batchNums = sourceNums.slice(start, start + EXPORT_CONCURRENCY);
+            setExportProgress(Math.min(total, Math.round(doneSources / Math.max(1, sourceNums.length) * total)), total);
+
+            // 并发栅格化本批源页
+            const prepared = await Promise.all(
+                batchNums.map(async (n) => ({ n, page: await preparePage(n) }))
+            );
+
+            // 每个源页：切出它所有需要的栏（并发编码）
+            const jobs = [];
+            for (const { n, page } of prepared) {
+                if (!page) continue;
+                for (const task of bySource.get(n)) {
+                    jobs.push(
+                        buildOneSlice(page, task.range, mode).then(slice => ({ idx: task.idx, slice }))
+                    );
                 }
-
-                doc.addImage(s.imgData, 'JPEG', drawX, drawY, drawW, drawH);
             }
+            const slices = await Promise.all(jobs);
+            slices.forEach(({ idx, slice }) => { results[idx] = slice; });
+
+            // 释放本批源页的中间画布
+            prepared.forEach(({ page }) => {
+                if (!page) return;
+                releaseCanvas(page.workCanvas);
+                releaseCanvas(page.eraseOverlay);
+            });
+
+            doneSources += batchNums.length;
+        }
+
+        // 按成品页序列顺序串行写入 PDF
+        for (let i = 0; i < total; i++) {
+            setExportProgress(i + 1, total);
+            const s = results[i];
+            if (!s) continue;
+            const { drawX, drawY, drawW, drawH } = s.placement;
+
+            if (!doc) {
+                doc = new jsPDF({ unit: 'mm', orientation: 'portrait', format: [A4_WIDTH, A4_HEIGHT] });
+            } else {
+                doc.addPage([A4_WIDTH, A4_HEIGHT], 'portrait');
+            }
+
+            doc.addImage(s.imgData, 'JPEG', drawX, drawY, drawW, drawH);
         }
 
         if (!doc) {

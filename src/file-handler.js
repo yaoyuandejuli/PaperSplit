@@ -131,6 +131,7 @@ async function importFiles(files, mode) {
     elements.addSplitBtn.disabled = false;
     elements.removeSplitBtn.disabled = false;
     elements.resetDefaultsBtn.disabled = false;
+    elements.splitOneBtn.disabled = false;
     elements.splitHalfBtn.disabled = false;
     elements.splitThirdBtn.disabled = false;
     elements.applySplitCurrentBtn.disabled = false;

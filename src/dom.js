@@ -59,6 +59,7 @@ export const elements = {
     // 分栏预设：两栏 / 三栏
     splitHalfBtn: document.getElementById('splitHalfBtn'),
     splitThirdBtn: document.getElementById('splitThirdBtn'),
+    splitOneBtn: document.getElementById('splitOneBtn'),
     // 擦除内容（框选 + 涂抹）
     maskToggleBtn: document.getElementById('maskToggleBtn'),
     maskBrushBtn: document.getElementById('maskBrushBtn'),
@@ -108,5 +109,6 @@ export const elements = {
     sortPanelCancel: document.getElementById('sortPanelCancel'),
     sortPanelApply: document.getElementById('sortPanelApply'),
     sortPanelReset: document.getElementById('sortPanelReset'),
+    sortPanelResetFiles: document.getElementById('sortPanelResetFiles'),
     sortPanelCount: document.getElementById('sortPanelCount')
 };

@@ -131,16 +131,19 @@ export function collectionFingerprint(docs) {
 }
 
 /**
- * 按给定的页面顺序整体重排（导出前的手动排序用）
+ * 按给定的页面顺序整体重排（导出前的手动排序 / 删除页用）
  *
  * 页面顺序变了，全局页码也会变，因此每页的编辑配置必须跟着页面一起搬家。
+ * newSlots 可以比现有 pageSlots 短（删除页）或长（「恢复默认文件」找回页）：
+ * 缺失的页会被 remapPagesData 丢弃配置，新增回来的页则没有旧配置（用默认）。
+ * 其余页的配置按 (docId, localPage) 稳定标识搬到新页码上。
  * @param {Array} newSlots 新的页面槽位数组 [{ docId, localPage }]
  * @returns {boolean} 是否发生了实际变化
  */
 export function reorderPages(newSlots) {
-    if (!Array.isArray(newSlots) || newSlots.length !== state.pageSlots.length) return false;
+    if (!Array.isArray(newSlots)) return false;
 
-    const same = newSlots.every((s, i) => {
+    const same = newSlots.length === state.pageSlots.length && newSlots.every((s, i) => {
         const cur = state.pageSlots[i];
         return cur && cur.docId === s.docId && cur.localPage === s.localPage;
     });

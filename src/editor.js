@@ -543,7 +543,10 @@ export function renderSplitLines() {
     elements.toggleSealLineBtn.disabled = false;
     enableApplyButtons();
 
-    // 分栏预设按钮高亮：两栏(1条分割线) / 三栏(2条分割线)
+    // 分栏预设按钮高亮：一栏(0条) / 两栏(1条) / 三栏(2条)
+    if (elements.splitOneBtn) {
+        elements.splitOneBtn.classList.toggle('active-state', config.splitLines.length === 0);
+    }
     if (elements.splitHalfBtn) {
         elements.splitHalfBtn.classList.toggle('active-state', config.splitLines.length === 1);
     }

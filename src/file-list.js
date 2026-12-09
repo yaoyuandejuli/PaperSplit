@@ -62,9 +62,13 @@ export function renderFileList() {
 
     elements.fileList.innerHTML = '';
 
+    // 当前编辑页所属文件（用于高亮「正在编辑的文件卡片」）
+    const currentSlot = state.pageSlots[state.currentPage - 1];
+    const activeDocId = currentSlot ? currentSlot.docId : null;
+
     for (const doc of docs) {
         const li = document.createElement('li');
-        li.className = 'file-card';
+        li.className = 'file-card' + (doc.id === activeDocId ? ' active' : '');
         li.dataset.docId = doc.id;
         li.title = `${doc.name}（${doc.pageCount} 页）\n点击跳转到该文件的第一页`;
 
@@ -102,6 +106,18 @@ export function renderFileList() {
 
         elements.fileList.appendChild(li);
     }
+}
+
+/**
+ * 同步文件卡片的选中高亮（翻页时调用，不重渲染整个列表）
+ */
+export function syncActiveFileCard() {
+    if (!elements.fileList) return;
+    const slot = state.pageSlots[state.currentPage - 1];
+    const activeId = slot ? slot.docId : null;
+    elements.fileList.querySelectorAll('.file-card').forEach(card => {
+        card.classList.toggle('active', card.dataset.docId === activeId);
+    });
 }
 
 /**

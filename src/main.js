@@ -9,7 +9,7 @@ import { elements } from './dom.js';
 import { state } from './state.js';
 import { handleFileUpload, setImportMode } from './file-handler.js';
 import { toggleFileList } from './file-list.js';
-import { openSortPanel, closeSortPanel, applySort, resetSort } from './page-sort.js';
+import { openSortPanel, closeSortPanel, applySort, resetSort, resetFiles } from './page-sort.js';
 import { changePage, renderCurrentPage, refitCanvas, rotatePage, setPageRotation, resetRotation, applyRotationToCurrent, applyRotationToAll } from './viewer.js';
 import { toggleSealLine, setSealSide, applySplitToCurrent, applySplitToAll, applySealToCurrent, applySealToAll, addSplitLine, setSplitColumns, toggleRemoveSplitMode, exitRemoveSplitMode, resetSplitLayout, resetSealAreas, getPageConfig, syncFineStepperUI } from './editor.js';
 import { toggleMaskMode, toggleBrushMode, removeAllErases, applyErases, undoErase, initMaskInteractions, exitMaskMode, isMaskMode } from './mask-editor.js';
@@ -201,6 +201,9 @@ function initEventListeners() {
     if (elements.sortPanelReset) {
         elements.sortPanelReset.addEventListener('click', resetSort);
     }
+    if (elements.sortPanelResetFiles) {
+        elements.sortPanelResetFiles.addEventListener('click', resetFiles);
+    }
     // Esc 关闭排序面板
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && elements.sortPanel && !elements.sortPanel.hidden) {
@@ -233,7 +236,8 @@ function initEventListeners() {
     // 密封线「重置」：清除当前页所有密封区域（不影响分割线）
     elements.resetSealBtn.addEventListener('click', resetSealAreas);
 
-    // 分栏预设：两栏（一分为二）/ 三栏（一分为三）
+    // 分栏预设：一栏（不分割，整页）/ 两栏（一分为二）/ 三栏（一分为三）
+    elements.splitOneBtn.addEventListener('click', () => setSplitColumns(1));
     elements.splitHalfBtn.addEventListener('click', () => setSplitColumns(2));
     elements.splitThirdBtn.addEventListener('click', () => setSplitColumns(3));
 
