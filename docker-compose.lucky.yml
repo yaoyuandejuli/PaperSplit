@@ -1,22 +1,23 @@
 # ============================================================================
-# PaperSplit · Lucky / 飞牛「镜像升级」专用 Compose
+# PaperSplit · Lucky / 飞牛「镜像升级」专用 Compose（唯一推荐部署方式）
 # ----------------------------------------------------------------------------
 # 配合 .github/workflows/publish-docker.yml：
 #   每次 push 到 master，GitHub Action 自动构建 amd64 + arm64 镜像并推送到
 #   ghcr.io/yaoyuandejuli/papersplit:latest
 # Lucky 检测到远程镜像 digest 变化后，即可像 magpie 那样一键「下载新版本」。
 #
+# 端口：NAS 5173 → 容器 80（GHCR 镜像内 nginx 监听 80）
+# 访问：http://飞牛NAS的IP:5173/
+#
 # 注意：
 #   1. GHCR 包需设为 Public，否则 Lucky 拉取会 401；
 #   2. ghcr.1ms.run 是 GHCR 国内加速（与 magpie 同款），拉不动时改回 ghcr.io；
-#   3. 镜像内 nginx 监听 5173（根 Dockerfile），所以映射是 5173:5173，
-#      对外访问仍是 http://飞牛NAS的IP:5173/；
-#   4. 若旧容器 papersplit-v2 仍占用 5173，先停止/删除它再创建本容器。
+#   3. 首次部署前请先停止/删除占用 5173 的旧容器。
 # ============================================================================
 services:
   papersplit:
     image: ghcr.1ms.run/yaoyuandejuli/papersplit:latest
-    container_name: papersplit-v3
+    container_name: papersplit
     ports:
-      - "5173:5173"
+      - "5173:80"
     restart: always

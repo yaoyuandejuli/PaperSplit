@@ -4,7 +4,8 @@
 
 | 文件 | 运行时 | 端口映射 | 说明 |
 |---|---|---|---|
-| `docker-compose.yml`（根目录） | nginx | **5173 → 5173** | **推荐**。体积小、并发强、gzip 压缩好 |
+| `docker-compose.lucky.yml` | nginx（GHCR 镜像） | **5173 → 80** | **飞牛 NAS 推荐**。Lucky 检测 digest 一键升级，无需本地源码 |
+| `docker-compose.yml`（根目录） | nginx（本地构建） | **5173 → 80** | 本地开发 / 自建服务器，体积小、gzip 压缩好 |
 | `docker-compose.node.yml`（根目录） | Node 内置服务器 | **5173 → 5173** | 依赖链更短，不引入 nginx |
 
 ---
@@ -63,25 +64,25 @@ docker compose up -d
 ## 四、直接运行镜像（不构建）
 
 ```bash
-# 从源码构建的本地镜像
-docker run -d --name papersplit -p 5173:5173 --restart unless-stopped papersplit:latest
-
-# 或拉取 GHCR 上已发布的镜像（需联网）
-docker run -d --name papersplit -p 5173:5173 --restart unless-stopped \
+# 拉取 GHCR 上已发布的镜像（需联网，容器内 nginx 监听 80）
+docker run -d --name papersplit -p 5173:80 --restart unless-stopped \
   ghcr.io/yaoyuandejuli/papersplit:latest
 ```
 
 ---
 
-## 五、飞牛 NAS / 群晖图形界面部署
+## 五、飞牛 NAS（Lucky 镜像升级，推荐）
 
-1. 把仓库克隆到 `/vol1/docker/papersplit`（群晖为 `/volume1/docker/papersplit`）
-2. 打开「Docker → 项目 / Compose → 新增」
-3. 指向**根目录**的 `docker-compose.yml`，选择「构建并启动」
-4. 完成后访问 `http://<NAS的IP>:5173`
+1. 在 Lucky / 飞牛 Docker 里新建容器，使用镜像：
+   `ghcr.1ms.run/yaoyuandejuli/papersplit:latest`
+   （拉不动时改回 `ghcr.io/yaoyuandejuli/papersplit:latest`）
+2. 端口映射：`5173:80`（NAS 5173 → 容器 80），容器名 `papersplit`
+3. GHCR 包需为 Public，否则拉取会 401
+4. 以后版本更新：Lucky 检测到新版本后点「下载新版本」即可，无需本地源码
 
-> 根目录的 compose 文件已把 `build.context` 设为 `.`（即仓库根），
-> 因此无论从哪个目录指定 `-f`，构建上下文都是正确的。
+> 也可直接用 `docker-compose.lucky.yml`：`docker compose -f docker-compose.lucky.yml up -d`。
+
+> 群晖 / 其他 NAS 若需从源码构建，仍可用根目录 `docker-compose.yml`（5173:80）。
 
 ---
 
@@ -99,7 +100,7 @@ Dockerfile 的构建阶段用 `src/` 重新生成 `dist/`，所以**镜像里始
 容器只是一个静态文件服务器，没有数据库、没有上传目录。
 
 ### 健康检查
-两个 compose 文件都内置了 healthcheck（`wget` 探测首页 5173 端口），
+nginx 版 compose 内置了 healthcheck（`wget` 探测容器内 80 端口），
 `docker ps` 中会显示 `(healthy)` / `(unhealthy)`。
 
 ### 资源占用
@@ -110,15 +111,16 @@ Dockerfile 的构建阶段用 `src/` 重新生成 `dist/`，所以**镜像里始
 ## 七、文件清单
 
 ```
-docker-compose.yml           ← 根目录，nginx 版 compose（推荐）
+docker-compose.lucky.yml     ← 飞牛 / Lucky 镜像版 compose（NAS 推荐）
+docker-compose.yml           ← 根目录，nginx 版本地构建 compose（5173:80）
 docker-compose.node.yml      ← 根目录，Node 版 compose
 .env.example                 ← 根目录，端口等环境变量示例
-Dockerfile                   nginx 版多阶段构建
+Dockerfile                   nginx 版多阶段构建（容器内监听 80）
 Dockerfile.node              Node 版多阶段构建
 .dockerignore                构建上下文排除规则
 .gitattributes               强制 Docker 相关文件使用 LF 行尾（关键！）
 deploy/
-  nginx.conf                 nginx 站点配置（含 gzip / 缓存策略）
+  nginx.conf                 nginx 站点配置（含 gzip / 缓存策略，listen 80）
 .github/workflows/
   publish-docker.yml         自动构建并推送到 GHCR（amd64 + arm64）
 ```

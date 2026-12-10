@@ -3,7 +3,7 @@
 # 每次 push 到 master 都会重新构建并推送 latest 标签，
 # 之后在飞牛 NAS / 群晖 / 任意 Docker 环境即可：
 #   docker pull ghcr.io/yaoyuandejuli/papersplit:latest
-#   docker run -d --name papersplit -p 5173:5173 ghcr.io/yaoyuandejuli/papersplit:latest
+#   docker run -d --name papersplit -p 5173:80 ghcr.io/yaoyuandejuli/papersplit:latest
 #
 # 注意：仓库需开启 Packages 写入权限（默认对公共仓库开放）。
 # 首次使用前请在 GitHub 仓库 Settings → Actions → General

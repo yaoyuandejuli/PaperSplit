@@ -29,10 +29,10 @@ services:
     image: papersplit:latest
     container_name: papersplit
     ports:
-      - "${PORT:-5173}:5173"
+      - "${PORT:-5173}:80"
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:5173/"]
+      test: ["CMD", "wget", "-qO-", "http://localhost:80/"]
       interval: 30s
       timeout: 3s
       retries: 3
