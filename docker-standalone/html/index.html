@@ -15,9 +15,9 @@
     <title>PaperSplit - 试卷本地拆分，一键适配A4打印</title>
     <link rel="icon" type="image/png" href="./favicon.png">
     <!-- 字体（Material Icons / Outfit）已本地打包，由 src/main.js 引入，不再依赖 Google CDN -->
-  <script type="module" crossorigin src="./assets/index-D6DkOCxL.js"></script>
+  <script type="module" crossorigin src="./assets/index-BkAUYKvX.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/pdf-core-xYRcKbug.js">
-  <link rel="stylesheet" crossorigin href="./assets/index-BCRUbALi.css">
+  <link rel="stylesheet" crossorigin href="./assets/index-BdflRhtI.css">
 </head>
 
 <body>
@@ -203,7 +203,7 @@
                         <div class="step-item">
                             <div class="step-num">7</div>
                             <div class="step-text">
-                                <strong>导出前排序</strong>
+                                <strong>导出前顺序调整</strong>
                                 <p>每张卡片是一张切割后的成品页，可拖动排序、删除，跨文件也可以。</p>
                             </div>
                         </div>
@@ -466,7 +466,7 @@
                         <div class="btn-group export-action-row">
                             <button id="openSortBtn" class="btn secondary" disabled
                                 title="导出前逐页调整顺序：拖动页面卡片或用上下按钮移动，确定后再导出">
-                                <span class="material-icons">sort</span> 导出前排序
+                                <span class="material-icons">sort</span> 导出前顺序调整
                             </button>
                             <button id="clearSaveBtn" class="btn secondary" disabled
                                 title="清除本文件已保存的编辑配置（分割线 / 旋转 / 擦除 / 裁剪比例），下次打开时不再自动恢复">
@@ -500,7 +500,7 @@
             <div class="sort-panel-head">
                 <div class="sort-panel-title-wrap">
                     <span class="material-icons" aria-hidden="true">sort</span>
-                    <h3 id="sortPanelTitle">导出前排序</h3>
+                    <h3 id="sortPanelTitle">导出前顺序调整</h3>
                     <span class="sort-panel-count" id="sortPanelCount"></span>
                 </div>
                 <button type="button" class="sort-panel-close" id="sortPanelClose" aria-label="关闭">
@@ -508,7 +508,7 @@
                 </button>
             </div>
 
-            <p class="sort-panel-hint">每张卡片是一张切割后的成品 A4（含分割 / 密封 / 擦除效果）。拖动卡片或用右侧按钮上移、下移、删除，点击「应用顺序」后生效；删错可点「恢复默认文件」找回。</p>
+            <p class="sort-panel-hint">每张卡片是一张切割后的成品 A4（含分割 / 密封 / 擦除效果）。拖动卡片或用右侧按钮上移、下移、删除，点击「应用顺序」后生效；删错可点「恢复删除文档」找回。</p>
 
             <ol class="sort-list" id="sortPanelList"></ol>
 
@@ -517,7 +517,7 @@
                     <span class="material-icons">restart_alt</span> 恢复默认顺序
                 </button>
                 <button type="button" class="btn secondary" id="sortPanelResetFiles">
-                    <span class="material-icons">settings_backup_restore</span> 恢复默认文件
+                    <span class="material-icons">settings_backup_restore</span> 恢复删除文档
                 </button>
                 <div class="sort-panel-foot-right">
                     <button type="button" class="btn secondary" id="sortPanelCancel">取消</button>

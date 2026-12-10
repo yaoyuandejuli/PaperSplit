@@ -3705,3 +3705,28 @@ body.modal-open {
         padding-top: 0 !important;
     }
 }
+
+/* ==========================================================================
+   导出区两个次级按钮：「导出前顺序调整」与「清除本文件记录」字号统一
+   --------------------------------------------------------------------------
+   原因：#clearSaveBtn 曾被全局 clamp(0.6rem...,0.78rem) 规则压小，
+        电脑端比 #openSortBtn 的 0.9rem 小；手机端两者虽同为 0.85rem，
+        但分散在多条规则里易被覆盖。这里用一条全局规则彻底统一。
+   方案：两按钮强制同字号、同行高、同图标尺寸，均单行显示。
+         改写名字后「导出前顺序调整」更长了，统一字号后仍保持一行。
+         手机 / 电脑同时生效。
+   ========================================================================== */
+.footer-actions #openSortBtn,
+.footer-actions #clearSaveBtn {
+    font-size: 0.82rem !important;
+    white-space: nowrap !important;
+    gap: 4px !important;
+    line-height: 1.2 !important;
+    padding: 8px 6px !important;
+}
+
+.footer-actions #openSortBtn .material-icons,
+.footer-actions #clearSaveBtn .material-icons {
+    font-size: 17px !important;
+    flex-shrink: 0 !important;
+}
