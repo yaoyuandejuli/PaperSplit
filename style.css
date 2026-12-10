@@ -3607,3 +3607,101 @@ body.modal-open {
 .panel-section h3.seal-title-row .status-chip {
     margin-left: auto !important;
 }
+
+/* ==========================================================================
+   手机版 · 导出前排序弹窗底部操作区：两列两行网格
+   --------------------------------------------------------------------------
+   问题：窄屏下 4 个按钮挤在一行，带图标的长按钮被压成竖排文字。
+   方案：第一行 恢复默认顺序 / 恢复默认文件，第二行 取消 / 应用顺序；
+         每格等宽、文字横排不换行。仅 max-width:768px 生效，电脑版不变。
+   ========================================================================== */
+@media (max-width: 768px) {
+    .sort-panel-foot {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+        padding: 12px 14px !important;
+    }
+
+    .sort-panel-foot > .btn {
+        width: 100% !important;
+        min-width: 0 !important;
+        margin: 0 !important;
+    }
+
+    .sort-panel-foot-right {
+        grid-column: 1 / -1 !important;
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+        width: 100% !important;
+        margin-left: 0 !important;
+    }
+
+    .sort-panel-foot .btn {
+        white-space: nowrap !important;
+        font-size: 13px !important;
+        gap: 5px !important;
+        padding: 10px 6px !important;
+        line-height: 1.2 !important;
+    }
+
+    .sort-panel-foot .btn .material-icons {
+        font-size: 17px !important;
+        flex-shrink: 0 !important;
+    }
+}
+
+/* ==========================================================================
+   手机版 · 文件导出区：导出按钮排到最下方 + 清除记录按钮字号放大
+   --------------------------------------------------------------------------
+   原因：.tools-grid 在手机端是 grid，#exportBtn 被旧规则钉在 grid-row:3，
+        而 .export-action-row 没有显式行号被自动排到 row4，导致主按钮夹在中间；
+        另 #clearSaveBtn 被多重 clamp 压到约 10px，位置明明够却很小。
+   方案：显式指定 导出前排序/清除记录=row3、导出按钮=row4；
+        两个次级按钮统一放大到 0.85rem 且强制单行。仅手机端生效。
+   ========================================================================== */
+@media (max-width: 768px) {
+    .footer-actions .export-action-row {
+        grid-row: 3 !important;
+        grid-column: 1 / -1 !important;
+    }
+
+    .footer-actions #exportBtn {
+        grid-row: 4 !important;
+    }
+
+    .footer-actions #openSortBtn,
+    .footer-actions #clearSaveBtn {
+        font-size: 0.85rem !important;
+        gap: 4px !important;
+        padding: 8px 6px !important;
+        line-height: 1.2 !important;
+        white-space: nowrap !important;
+    }
+
+    .footer-actions #openSortBtn .material-icons,
+    .footer-actions #clearSaveBtn .material-icons {
+        font-size: 18px !important;
+        flex-shrink: 0 !important;
+    }
+}
+
+/* ==========================================================================
+   手机版 · 去掉功能模块之间多出的白边
+   --------------------------------------------------------------------------
+   原因：手机端给 .right-panel > .panel-section 加了白色 background 与
+        border-radius，再叠加基础规则的 border-top + padding-top:14px，
+        于是每个模块顶部/之间出现一条白色条带（截图红框处）。
+   方案：模块外层改为透明，间距交给 right-panel 的 gap；卡片底/边框仍由
+         内部 .tools-grid 承担，与「外层 #F7F5FF / 卡片 #FBFAFF」规范一致。
+         仅手机端生效，电脑版不变。
+   ========================================================================== */
+@media (max-width: 768px) {
+    .right-panel > .panel-section {
+        background: transparent !important;
+        border-radius: 0 !important;
+        border-top: 0 !important;
+        padding-top: 0 !important;
+    }
+}
