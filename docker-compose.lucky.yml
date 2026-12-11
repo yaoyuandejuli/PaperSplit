@@ -13,12 +13,11 @@
 #   1. GHCR 包需设为 Public，否则 Lucky 拉取会 401；
 #   2. ghcr.1ms.run 是 GHCR 国内加速（与 magpie 同款），拉不动时改回 ghcr.io；
 #   3. 首次部署前请先停止/删除占用 5173 的旧容器。
-#
-# 关于下方 healthcheck：
-#   GHCR 镜像里 Dockerfile 自带的是 30 秒 HEALTHCHECK，而飞牛 / Lucky 的升级
-#   等待窗口比这短，任何人用 Lucky 都会遇到 "Compose up failed" /
-#   "did not remain healthy" 的误判。compose 里覆盖成 5 秒是标准解法，
-#   放进仓库能省掉别人同样的排查时间。
+# 关于健康检查：
+#   刻意不设 healthcheck。飞牛 / Lucky 的镜像升级会等待容器变 healthy，
+#   一旦有健康检查，升级就会因等待超时报 "Compose up failed" /
+#   "did not remain running and healthy" 并亮黄灯。
+#   容器只要 running 就能正常服务，不需要健康检查。
 # ============================================================================
 services:
   papersplit:
@@ -27,9 +26,3 @@ services:
     ports:
       - "5173:80"
     restart: always
-    healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:80/"]
-      interval: 5s
-      timeout: 2s
-      retries: 3
-      start_period: 2s

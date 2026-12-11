@@ -27,6 +27,6 @@ COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 # 容器内监听 80（与 docker-compose.yml / docker-compose.lucky.yml 的 5173:80 映射一致）
 EXPOSE 80
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD wget -qO- http://localhost:80/ >/dev/null 2>&1 || exit 1
+# 不设 HEALTHCHECK：飞牛 / Lucky 的镜像升级会等待容器变 healthy，
+# 健康检查会让升级超时判失败并亮黄灯。容器只要 running 即可正常服务。
 CMD ["nginx", "-g", "daemon off;"]

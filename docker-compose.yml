@@ -31,12 +31,7 @@ services:
     ports:
       - "${PORT:-5173}:80"
     restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:80/"]
-      interval: 30s
-      timeout: 3s
-      retries: 3
-      start_period: 5s
+    # 不设 healthcheck：飞牛 / Lucky 升级会等待 healthy，容易导致升级失败与黄灯
     # 静态站点不吃 CPU，限制一下避免占用过多资源
     deploy:
       resources:

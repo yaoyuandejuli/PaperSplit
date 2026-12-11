@@ -100,8 +100,9 @@ Dockerfile 的构建阶段用 `src/` 重新生成 `dist/`，所以**镜像里始
 容器只是一个静态文件服务器，没有数据库、没有上传目录。
 
 ### 健康检查
-nginx 版 compose 内置了 healthcheck（`wget` 探测容器内 80 端口），
-`docker ps` 中会显示 `(healthy)` / `(unhealthy)`。
+刻意不设 healthcheck。飞牛 / Lucky 的镜像升级会等待容器变成 healthy，
+一旦配置健康检查，升级就会因等待超时报 `Compose up failed` /
+`did not remain running and healthy` 并亮黄灯。容器只要 running 即可正常服务。
 
 ### 资源占用
 已限制为 1 核 / 256MB。纯静态服务通常占用远低于此。

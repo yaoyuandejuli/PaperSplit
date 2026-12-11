@@ -108,7 +108,7 @@
                 <div class="a3-stage" id="a3Stage">
                     <!-- 内容层：固定 A3 比例的纸张框，两种画布形态互斥显示 -->
                     <div class="a3-content" id="a3Content">
-                        <!-- 原图编辑态：带红框、分割线、密封线的原图 -->
+                        <!-- 原图编辑态：带取景框、分割线、密封线的原图 -->
                         <div class="a3-frame" id="a3Frame">
                             <div class="a3-clip" id="a3Clip">
                                 <div id="canvasWrapper" class="canvas-wrapper"></div>
@@ -162,77 +162,77 @@
                             <div class="step-num">1</div>
                             <div class="step-text">
                                 <strong>导入试卷</strong>
-                                <p>一次可选多个 PDF / 图片并合并；「添加文件」追加，「导入新文件」重来。</p>
+                                <p>一次选多个 PDF / 图片并合并。「添加文件」追加到末尾，「导入新文件」清空重来。</p>
                             </div>
                         </div>
                         <div class="step-item">
                             <div class="step-num">2</div>
                             <div class="step-text">
-                                <strong>方向校正</strong>
-                                <p>「左转 / 右转」转正，「重置」归零；「− / +」逐 0.5° 微调。</p>
+                                <strong>方向调整</strong>
+                                <p>「左转 / 右转」转正，「重置」归零；「− / +」或滑块逐 0.5° 微调，可按「应用当前页 / 所有页」生效。</p>
                             </div>
                         </div>
                         <div class="step-item">
                             <div class="step-num">3</div>
                             <div class="step-text">
-                                <strong>调整分割</strong>
-                                <p>「两栏 / 三栏」快速分栏，可「增加分割线」，或拖动、双击删除分割线。「一栏」表示不调整分割线，保持默认整页不切。</p>
+                                <strong>分割工具</strong>
+                                <p>「两栏 / 三栏」快速分栏，「增加 / 去除分割线」增减线条，分割线可拖动微调；「一栏」不切、整页保留，「重置」恢复默认。改完点「应用当前页 / 所有页」。</p>
                             </div>
                         </div>
                         <div class="step-item">
                             <div class="step-num">4</div>
                             <div class="step-text">
                                 <strong>擦除内容（<span class="optional-tag">可选</span>）</strong>
-                                <p>框选或涂抹要去掉的内容，点「应用」生效，「重置」清除。</p>
+                                <p>「框选擦除」或「涂抹擦除」去掉多余内容，可调笔刷大小；「撤销 / 重置」回退，点「应用」生效。</p>
                             </div>
                         </div>
                         <div class="step-item">
                             <div class="step-num">5</div>
                             <div class="step-text">
-                                <strong>密封线（<span class="optional-tag">可选</span>）</strong>
-                                <p>开启后斜纹区导出时裁掉；可拖动，也可分别开关左 / 右 / 上 / 下。</p>
+                                <strong>密封线调整（<span class="optional-tag">可选</span>）</strong>
+                                <p>点「去除密封线」开启斜纹区，导出时自动裁掉；可拖动平移、调宽度，左 / 右 / 上 / 下独立开关，支持应用当前页 / 所有页。</p>
                             </div>
                         </div>
                         <div class="step-item">
                             <div class="step-num">6</div>
                             <div class="step-text">
-                                <strong>输出比例（<span class="optional-tag">可选</span>）</strong>
-                                <p>用「放大 / 缩小 / 重置」调整成品页文字大小，主画布实时预览。</p>
+                                <strong>输出比例调整（<span class="optional-tag">可选</span>）</strong>
+                                <p>「缩小 / 放大 / 重置」或滑块按 50%–200% 调整成品页大小，主画布实时预览，可应用当前页 / 所有页。</p>
                             </div>
                         </div>
                         <div class="step-item">
                             <div class="step-num">7</div>
                             <div class="step-text">
                                 <strong>导出前顺序调整</strong>
-                                <p>每张卡片是一张切割后的成品页，可拖动排序、删除，跨文件也可以。</p>
+                                <p>每张卡片是一张切割后的成品 A4，可拖动排序、删除，跨文件也可以；删错可点「恢复删除文档」找回。</p>
                             </div>
                         </div>
                         <div class="step-item">
                             <div class="step-num">8</div>
                             <div class="step-text">
                                 <strong>文件导出</strong>
-                                <p>点「导出为 PDF」得到标准 A4 文件，按 400 DPI 渲染，打印更清晰。</p>
+                                <p>选留白模式后点「导出为 PDF (A4)」，标准 A4、400 DPI；「清除本文件记录」可清空本机保存的编辑。</p>
                             </div>
                         </div>
                         <div class="step-item">
                             <div class="step-num">9</div>
                             <div class="step-text">
                                 <strong>自动保存</strong>
-                                <p>编辑自动存在本机浏览器，重开同一文件恢复；数据不上传。</p>
+                                <p>编辑配置自动存在本机浏览器，重开同一文件恢复；全程不上传文件。</p>
                             </div>
                         </div>
                         <div class="step-item">
                             <div class="step-num">10</div>
                             <div class="step-text">
                                 <strong>取景框与画布</strong>
-                                <p>红框固定 A3 比例，超出自动隐藏；双指缩放平移、双击复位。</p>
+                                <p>淡紫色取景框固定 A3 比例，超出部分自动裁切；可缩放平移、双击复位，分割线为紫色虚线。</p>
                             </div>
                         </div>
                         <div class="step-item">
                             <div class="step-num">11</div>
                             <div class="step-text">
                                 <strong>手机端布局</strong>
-                                <p>上方文件与缩略图，中间取景框常驻，下方控制面板独立滚动。</p>
+                                <p>上方文件与缩略图、中间取景框常驻、下方功能面板独立滚动，逐模块滑动操作。</p>
                             </div>
                         </div>
                     </div>
